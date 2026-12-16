@@ -1,3 +1,6 @@
+import { cache } from "react";
+import routing from "@/data/corpus-runtime-routing.generated.json";
+import { usesFolioCanary } from "@/lib/folio-canary";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -29,6 +32,11 @@ import { getParallelEvidence } from "@/lib/parallel-evidence";
 import { folioHref } from "@/lib/reader-routes";
 import { absoluteUrl, buildPageJsonLd, buildPageMetadata, serializeJsonLd, siteOrigin } from "@/lib/site-metadata";
 
+// React cache is request-scoped. Share the same reading object so the
+// metadata and page calls also hit the same folio key within a render.
+const cachedReading = cache((sutra: Sutra) => getSutraReading(sutra, true));
+const cachedFolio = cache(getSutraFolio);
+
 type PageProps = { params: Promise<{ slug: string; folio: string }> };
 
 export const revalidate = 86400;
@@ -56,11 +64,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!sutra) return { title: "经典未找到" };
   let pendingMetadata: Metadata | undefined;
   try {
-    const reading = await getSutraReading(sutra);
+    const canary = usesFolioCanary(slug, routing);
+    const reading = await (canary ? cachedReading(sutra) : getSutraReading(sutra));
     const navigationItem = reading.navigation.find((item) => item.key === folioKey);
     if (!navigationItem) return { title: "版页未找到" };
     pendingMetadata = buildPendingFolioMetadata(sutra, navigationItem);
-    const folio = await getSutraFolio(sutra, reading, folioKey);
+    const folio = await (canary ? cachedFolio : getSutraFolio)(sutra, reading, folioKey);
     if (!folio) return pendingMetadata;
     const chaptered = sutra.readerMode === "bilara-chapter";
     const bilara = chaptered || sutra.readerMode === "bilara-sutta";
@@ -207,10 +216,11 @@ export default async function SutraFolioPage({ params }: PageProps) {
   const { slug, folio: folioKey } = await params;
   const sutra = getSutra(slug);
   if (!sutra) notFound();
-  const reading = await getSutraReading(sutra);
+  const canary = usesFolioCanary(slug, routing);
+  const reading = await (canary ? cachedReading(sutra) : getSutraReading(sutra));
   const navigationItem = reading.navigation.find((item) => item.key === folioKey);
   if (!navigationItem) notFound();
-  const folio = await getSutraFolio(sutra, reading, folioKey);
+  const folio = await (canary ? cachedFolio : getSutraFolio)(sutra, reading, folioKey);
   if (!folio) {
     return (
       <CorpusAssetUnavailable

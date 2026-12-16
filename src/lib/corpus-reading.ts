@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { open, readFile } from "node:fs/promises";
+import { lastVerified } from "./folio-canary";
 import { cache } from "react";
 import corpusManifest from "../../data/corpus/cbeta/manifest-v4.23.0.json";
 import nanchuanManifest from "../../data/corpus/cbeta/nanchuan-manifest-v1.0.0.json";
@@ -276,7 +277,9 @@ function isCorpusNavigationItem(value: unknown): value is CorpusNavigationItem {
   );
 }
 
-const loadEdgeIndex = cache(async (canonId: string): Promise<CorpusWorkIndex | null> => {
+const reuseManifest = lastVerified<CorpusReleaseManifest>();
+
+const loadEdgeIndex = cache(async (canonId: string, canary: boolean): Promise<CorpusWorkIndex | null> => {
   if (!corpusBaseUrl()) return null;
   try {
     const pointer = await fetchCorpusJson("v1/latest.json", 60) as CorpusReleasePointer | null;
@@ -288,11 +291,14 @@ const loadEdgeIndex = cache(async (canonId: string): Promise<CorpusWorkIndex | n
     ) {
       return null;
     }
-    const manifest = await fetchCorpusJson(
+    const readManifest = async () => await fetchCorpusJson(
       pointer.manifestObjectKey,
       86400,
       pointer.manifestSha256,
     ) as CorpusReleaseManifest | null;
+    const manifest = canary
+      ? await reuseManifest(pointer.manifestObjectKey + ":" + pointer.manifestSha256, readManifest)
+      : await readManifest();
     const work = [...(manifest?.expressions ?? []), ...(manifest?.works ?? [])]
       .find((candidate) => candidate.canonId === canonId);
     if (
@@ -559,11 +565,11 @@ export async function getLocalSutraReading(sutra: Sutra): Promise<SutraReading> 
   };
 }
 
-export async function getSutraReading(sutra: Sutra): Promise<SutraReading> {
+export async function getSutraReading(sutra: Sutra, canary = false): Promise<SutraReading> {
   const asset = completeAssets[sutra.slug];
   if (!asset) return getLocalSutraReading(sutra);
 
-  const edgeIndex = await loadEdgeIndex(asset.canonId);
+  const edgeIndex = await loadEdgeIndex(asset.canonId, canary);
   if (edgeIndex) {
     return {
       complete: true,
