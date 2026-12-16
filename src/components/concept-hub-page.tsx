@@ -42,6 +42,15 @@ export function ConceptHubPage({ hub }: { hub: ConceptHub }) {
         termCode: hub.termCode,
         inDefinedTermSet: absoluteUrl("/gainian"),
       },
+      {
+        "@type": "FAQPage",
+        "@id": `${conceptUrl}#faq`,
+        mainEntity: hub.misconceptions.map((item) => ({
+          "@type": "Question",
+          name: item.myth,
+          acceptedAnswer: { "@type": "Answer", text: item.correction },
+        })),
+      },
     ],
   };
   const relatedConcepts = hub.related

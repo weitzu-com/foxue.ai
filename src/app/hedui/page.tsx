@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, BookOpenCheck, Braces, FileWarning, ScanSearch } from "lucide-react";
+import { heduiClaims } from "@/lib/hedui-claims";
 import { buildPageJsonLd, buildPageMetadata, serializeJsonLd } from "@/lib/site-metadata";
 import { QuoteVerifier } from "./quote-verifier";
 import styles from "./page.module.css";
@@ -90,6 +91,26 @@ export default function QuoteCheckPage() {
         </header>
 
         <QuoteVerifier />
+
+        <section className={styles.claims} aria-labelledby="hedui-claims-title">
+          <div className={styles.methodHeading}>
+            <div>
+              <p className={styles.eyebrow}>首批考据条目 · CLAIM PAGES</p>
+              <h2 id="hedui-claims-title">每一条被核对的文字，<br />都有自己的稳定出处页。</h2>
+            </div>
+            <p>单页给出结论、原典证据表与证据边界，便于直接引用、复查与继续追问。</p>
+          </div>
+          <ul className={styles.claimList}>
+            {heduiClaims.map((claim) => (
+              <li key={claim.slug}>
+                <Link href={`/hedui/${claim.slug}`} prefetch={false}>
+                  <span className={styles.claimQuote}>{claim.claim}</span>
+                  <span className={styles.claimMeta}>{claim.verdict} · {claim.evidence.locator}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <section className={styles.method} aria-labelledby="method-title">
           <div className={styles.methodHeading}>

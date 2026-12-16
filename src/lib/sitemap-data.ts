@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getSitemapLedger } from "@/lib/sitemap-ledger";
 import { loadSitemapChunkPaths } from "@/lib/sitemap-chunk-loaders.generated";
+import { heduiClaims } from "@/lib/hedui-claims";
 import { siteOrigin } from "@/lib/site-metadata";
 
 export { getSitemapIds, getSitemapSnapshot, sitemapChunkSize } from "@/lib/sitemap-ledger";
@@ -17,8 +18,6 @@ const editorialHubPaths = [
   "/duidu/jingangjing",
   "/duidu/xinjing",
   "/hedui",
-  "/yanjiu",
-  "/shufang",
   "/gainian/yuanqi",
   "/gainian/sidi",
   "/gainian/bazhengdao",
@@ -74,7 +73,11 @@ export async function getHubSitemap(): Promise<MetadataRoute.Sitemap> {
     .slice(0, ledger.staticPathCount + ledger.libraryPageCount)
     .map(sitemapEntryForPath);
   const generatedUrls = new Set(generated.map((entry) => entry.url));
-  const editorial = editorialHubPaths
+  const editorialPaths = [
+    ...editorialHubPaths,
+    ...heduiClaims.map((claim) => `/hedui/${claim.slug}`),
+  ];
+  const editorial = editorialPaths
     .map(sitemapEntryForPath)
     .filter((entry) => !generatedUrls.has(entry.url));
   return [...generated, ...editorial];

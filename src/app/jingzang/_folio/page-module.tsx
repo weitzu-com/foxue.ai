@@ -47,6 +47,7 @@ function buildPendingFolioMetadata(sutra: Sutra, item: ReaderNavigationItem) {
     title: `${sutra.title} · ${item.label}`,
     description: `${sutra.title}的稳定入口 ${item.label} 已登记，正文边缘资产仍在同步；版本、来源与引用网址保持不变。`,
     path: `/jingzang/${sutra.slug}/${item.key}`,
+    index: false,
   });
 }
 

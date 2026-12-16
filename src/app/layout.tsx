@@ -20,6 +20,10 @@ const jsonLd = {
       name: "foxue.ai",
       url: siteOrigin,
       slogan: "从问题，回到原典",
+      alternateName: ["佛学AI", "佛學AI", "Foxue AI"],
+      sameAs: ["https://github.com/weitzu-com/foxue.ai"],
+      publishingPrinciples: `${siteOrigin}/yuanze`,
+      correctionsPolicy: `${siteOrigin}/touming`,
       description:
         "可核验的佛经原典阅读与证据问经平台。检索、阅读与理解佛典，每一项结论都回到原文、版本与范围边界。",
       logo: `${siteOrigin}/icon.svg`,
@@ -38,6 +42,14 @@ const jsonLd = {
       name: "foxue.ai",
       inLanguage: "zh-Hans",
       publisher: { "@id": `${siteOrigin}/#organization` },
+      potentialAction: {
+        "@type": "SearchAction",
+        target: {
+          "@type": "EntryPoint",
+          urlTemplate: `${siteOrigin}/jingzang/quanwen?q={search_term_string}`,
+        },
+        "query-input": "required name=search_term_string",
+      },
     },
   ],
 };

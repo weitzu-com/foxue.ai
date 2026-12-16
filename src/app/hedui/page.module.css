@@ -722,3 +722,36 @@
     background: #79291f;
   }
 }
+
+
+.claims {
+  margin-top: 56px;
+}
+
+.claimList {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 0;
+  display: grid;
+  gap: 10px;
+}
+
+.claimList li a {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid rgba(20, 30, 24, 0.16);
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+.claimQuote {
+  font-weight: 600;
+}
+
+.claimMeta {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}

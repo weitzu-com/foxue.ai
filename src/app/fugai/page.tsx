@@ -15,7 +15,7 @@ import {
   corpusRegistry,
   sourceSnapshotInventory,
 } from "@/lib/corpus-registry";
-import { buildPageJsonLd, buildPageMetadata, serializeJsonLd } from "@/lib/site-metadata";
+import { absoluteUrl, buildPageJsonLd, buildPageMetadata, serializeJsonLd } from "@/lib/site-metadata";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "全球佛典覆盖登记册",
@@ -34,6 +34,31 @@ const coveragePageJsonLd = buildPageJsonLd({
   ],
   about: ["全球佛典覆盖登记册", "覆盖分母", "来源快照", "可复算收录进度"],
 });
+
+const coverageJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    ...(coveragePageJsonLd["@graph"] as Array<Record<string, unknown>>),
+    {
+      "@type": "Dataset",
+      "@id": `${absoluteUrl("/fugai")}#dataset`,
+      name: "全球佛典覆盖登记册（GBCR）",
+      description: "foxue.ai 全球佛典覆盖登记册：公开分母、来源快照、权利状态与可复算的收录进度。",
+      url: absoluteUrl("/fugai"),
+      version: corpusRegistry.registry.version,
+      creator: { "@id": `${absoluteUrl("/")}#organization` },
+      publisher: { "@id": `${absoluteUrl("/")}#organization` },
+      variableMeasured: ["登记作品数", "文本表达数", "来源快照", "权利状态", "收录进度"],
+      distribution: [
+        {
+          "@type": "DataDownload",
+          encodingFormat: "application/json",
+          contentUrl: absoluteUrl("/api/v1/corpus/coverage"),
+        },
+      ],
+    },
+  ],
+};
 
 const statusLabels: Record<string, string> = {
   candidate_snapshot_ready: "候选快照已冻结",
@@ -78,7 +103,7 @@ export default function CoveragePage() {
     <main className="coverage-page">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(coveragePageJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(coverageJsonLd) }}
       />
       <header className="coverage-hero page-shell">
         <div className="coverage-hero__copy">

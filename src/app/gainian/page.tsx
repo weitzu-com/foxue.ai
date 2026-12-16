@@ -37,6 +37,18 @@ const conceptIndexJsonLd = {
         url: `https://www.foxue.ai${concept.href}`,
       })),
     },
+    {
+      "@type": "DefinedTermSet",
+      "@id": "https://www.foxue.ai/gainian#term-set",
+      name: "佛教概念与主题 Hub",
+      url: "https://www.foxue.ai/gainian",
+      hasDefinedTerm: allConcepts.map((concept) => ({
+        "@type": "DefinedTerm",
+        "@id": `https://www.foxue.ai${concept.href}#term`,
+        name: concept.title,
+        url: `https://www.foxue.ai${concept.href}`,
+      })),
+    },
   ],
 };
 

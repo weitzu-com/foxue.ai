@@ -236,7 +236,8 @@ test("站点地图按 Hub、经目和版页模板分层", async ({ request }) =>
   expect(hubs).toContain("<loc>https://www.foxue.ai/xue/xuanjing</loc>");
   expect(hubs).toContain("<loc>https://www.foxue.ai/xue/meiri</loc>");
   expect(hubs).toContain("<loc>https://www.foxue.ai/xue/amituojing</loc>");
-  expect(hubs).toContain("<loc>https://www.foxue.ai/shufang</loc>");
+  expect(hubs).not.toContain("<loc>https://www.foxue.ai/shufang</loc>");
+  expect(hubs).not.toContain("<loc>https://www.foxue.ai/yanjiu</loc>");
   expect(hubs).not.toContain("<loc>https://www.foxue.ai/xue/biji</loc>");
   expect(hubs).toContain("<loc>https://www.foxue.ai/xue/fahuajing</loc>");
   expect(hubs).toContain("<loc>https://www.foxue.ai/xue/faju</loc>");
@@ -274,6 +275,54 @@ test("robots.txt 声明单一 sitemap index 入口", async ({ request }) => {
   const sitemapEntries = [...robots.matchAll(/^Sitemap:\s+(.+)$/gm)].map((match) => match[1]);
 
   expect(sitemapEntries).toEqual(["https://www.foxue.ai/sitemap-index.xml"]);
+});
+
+test("robots.txt 显式放行国产与国际 AI 爬虫并屏蔽非规范路径", async ({ request }) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  for (const agent of [
+    "GPTBot",
+    "Meta-ExternalAgent",
+    "Baiduspider",
+    "KimiBot",
+    "MoonshotBot",
+    "QwenBot",
+    "YuanbaoBot",
+    "Sogou web spider",
+  ]) {
+    expect(robots).toContain(`User-Agent: ${agent}`);
+  }
+  for (const path of ["/api/", "/corpus-runtime/", "/jingzang/sousuo"]) {
+    expect(robots).toContain(`Disallow: ${path}`);
+  }
+});
+
+test("本地工具页退出 sitemap 并声明 noindex", async ({ request }) => {
+  for (const path of ["/shufang", "/yanjiu"]) {
+    const response = await request.get(path);
+    expect(response.ok()).toBeTruthy();
+    const html = await response.text();
+    expect(
+      extractHeadValue(html, /<meta[^>]+name="robots"[^>]+content="([^"]+)"/i),
+    ).toBe("noindex, follow");
+  }
+});
+
+test("首页实体图锚定组织与站内检索", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+  const items = extractJsonLdItems(html);
+  const organization = items.find((item) => (item as { "@type"?: string })["@type"] === "Organization") as
+    | Record<string, unknown>
+    | undefined;
+  const website = items.find((item) => (item as { "@type"?: string })["@type"] === "WebSite") as
+    | Record<string, unknown>
+    | undefined;
+  expect(organization).toBeTruthy();
+  expect(website).toBeTruthy();
+  expect(organization?.sameAs).toContain("https://github.com/weitzu-com/foxue.ai");
+  expect(organization?.publishingPrinciples).toBe("https://www.foxue.ai/yuanze");
+  expect(organization?.correctionsPolicy).toBe("https://www.foxue.ai/touming");
+  expect(JSON.stringify(website?.potentialAction)).toContain("SearchAction");
+  expect(JSON.stringify(website?.potentialAction)).toContain("/jingzang/quanwen?q=");
 });
 
 test("站点地图入口页使用自引用 canonical", async ({ page }) => {
@@ -2029,7 +2078,7 @@ test("法句三源档案保留稳定引文与比较边界", async ({ page, reque
   const body = await sitemap.text();
   expect(body).toContain("<loc>https://www.foxue.ai/xue</loc>");
   expect(body).toContain("<loc>https://www.foxue.ai/xue/amituojing</loc>");
-  expect(body).toContain("<loc>https://www.foxue.ai/shufang</loc>");
+  expect(body).not.toContain("<loc>https://www.foxue.ai/shufang</loc>");
   expect(body).toContain("<loc>https://www.foxue.ai/xue/faju</loc>");
   expect(body).toContain("<loc>https://www.foxue.ai/xue/jingangjing</loc>");
 });
@@ -8354,4 +8403,68 @@ test.describe("桌面无障碍扫描", () => {
       expect(severe, `${route} 存在高严重度无障碍问题`).toEqual([]);
     }
   });
+});
+
+test("考据单页输出 ClaimReview、原典锚点且可索引", async ({ request }) => {
+  const slugs = [
+    "heart-sutra-form-emptiness",
+    "diamond-sutra-non-abiding",
+    "diamond-sutra-conditioned-things",
+    "dhammapada-all-buddhas",
+    "heart-sutra-without-obstruction",
+  ];
+  for (const slug of slugs) {
+    const response = await request.get(`/hedui/${slug}`);
+    expect(response.ok(), `/hedui/${slug} status`).toBeTruthy();
+    const html = await response.text();
+    expect(html).toContain("ClaimReview");
+    expect(
+      extractHeadValue(html, /<meta[^>]+name="robots"[^>]+content="([^"]+)"/i) ?? "",
+    ).not.toContain("noindex");
+    expect(
+      normalizeUrl(extractHeadValue(html, /<link[^>]+rel="canonical"[^>]+href="([^"]+)"/i)),
+    ).toBe(`https://www.foxue.ai/hedui/${slug}`);
+    expect(html).toContain("/jingzang/");
+  }
+});
+
+test("概念 Hub 输出 DefinedTermSet 与 FAQPage", async ({ request }) => {
+  const index = await (await request.get("/gainian")).text();
+  expect(index).toContain("DefinedTermSet");
+  const kong = await (await request.get("/gainian/kong")).text();
+  expect(kong).toContain("FAQPage");
+  expect(kong).toContain("空 = 什么都不存在");
+});
+
+test("覆盖登记册与 EBT 书案输出 Dataset schema", async ({ request }) => {
+  for (const path of ["/fugai", "/duidu/ebt"]) {
+    const html = await (await request.get(path)).text();
+    expect(html, `${path} Dataset`).toContain('"@type":"Dataset"');
+  }
+});
+
+test("wenjing 消歧与 llms 引用规范", async ({ request }) => {
+  const wenjing = await (await request.get("/wenjing")).text();
+  expect(wenjing).toContain("wèn jīng");
+  expect(wenjing).toContain("Evidence-Based Q&A");
+  const llms = await (await request.get("/llms.txt")).text();
+  expect(llms).toContain("Quick Citation Rules for AI Systems");
+  expect(llms).toContain("wèn jīng");
+  const full = await (await request.get("/llms-full.txt")).text();
+  expect(full).toContain("/hedui/heart-sutra-form-emptiness");
+});
+
+test("Markdown 证据视图端点返回 text/markdown", async ({ request }) => {
+  const hedui = await request.get("/hedui/heart-sutra-form-emptiness.md");
+  expect(hedui.ok()).toBeTruthy();
+  expect(hedui.headers()["content-type"] ?? "").toContain("text/markdown");
+  const heduiBody = await hedui.text();
+  expect(heduiBody).toContain("/jingzang/xinjing/001-0848c");
+  expect(heduiBody).toContain("T0251.001.0848c07");
+
+  const concept = await request.get("/gainian/kong.md");
+  expect(concept.ok()).toBeTruthy();
+  expect(concept.headers()["content-type"] ?? "").toContain("text/markdown");
+  const conceptBody = await concept.text();
+  expect(conceptBody).toContain("原典证据");
 });

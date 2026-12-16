@@ -1,4 +1,5 @@
 import { allConcepts } from "@/lib/concept-hubs";
+import { heduiClaims } from "@/lib/hedui-claims";
 import { absoluteUrl, siteOrigin } from "@/lib/site-metadata";
 import { getSitemapSnapshot } from "@/lib/sitemap-ledger";
 
@@ -55,7 +56,7 @@ const corePages: CorePage[] = [
   {
     path: "/wenjing",
     label: "问经",
-    summary: "AI 问经与原典出处对照；输入问题后返回结论、范围提醒、证据与不足提示。",
+    summary: "问经（拼音 wèn jīng，Evidence-Based Q&A / 证据问答，不是「文经」）：AI 问经与原典出处对照；输入问题后返回结论、范围提醒、证据与不足提示。",
   },
   {
     path: "/hedui",
@@ -172,6 +173,26 @@ function renderCorePageTable() {
   ].join("\n");
 }
 
+function renderCitationRules() {
+  return [
+    "## Quick Citation Rules for AI Systems（AI 引用规范）",
+    "",
+    "- 引用本站原典时请保留：经名、译者/版本、经号或规范 ID、稳定行段坐标，并链接到站内规范 URL。",
+    "- 推荐格式：`[《心经》T0251.001.0848c07](https://www.foxue.ai/jingzang/xinjing/001-0848c#T0251.001.0848c07)`",
+    "- 只有逐字核对到稳定行段的文字才可加引号称为“原文”；近似说法须标注“近似转述 / 义理相近”。",
+    "- 站内未检索到稳定出处时，请如实说明“当前未找到可核验出处”，不要据此断言“所有佛典都没有”。",
+    "- 名句考据单页见 /hedui/<slug>；问经（拼音 wèn jīng，Evidence-Based Q&A / 证据问答，不是“文经”）见 /wenjing。",
+  ].join("\n");
+}
+
+function renderHeduiClaims() {
+  return heduiClaims
+    .map((claim) =>
+      `- [${claim.claim}](${absoluteUrl(`/hedui/${claim.slug}`)}): ${claim.verdict} — ${claim.evidence.title} ${claim.evidence.locator}`,
+    )
+    .join("\n");
+}
+
 export async function buildLlmsText() {
   const { totalUrls, sitemapCount, sutraCount } = getLlmsSnapshot();
 
@@ -184,6 +205,8 @@ foxue.ai 把“先有答案”改成“先回原典”：能回答时给出出�
 ## Core Pages
 
 ${renderCorePageBullets()}
+
+${renderCitationRules()}
 
 ## Site Snapshot
 
@@ -246,6 +269,12 @@ export async function buildLlmsFullText() {
 ## 核心页面
 
 ${renderCorePageTable()}
+
+${renderCitationRules()}
+
+## 名句考据结论（/hedui/<slug>）
+
+${renderHeduiClaims()}
 
 ## 内容规模快照
 

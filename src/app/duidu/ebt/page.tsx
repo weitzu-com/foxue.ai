@@ -119,6 +119,20 @@ const pageJsonLd = {
         url: `${absoluteUrl(pagePath)}#${evidenceCase.id}`,
       })),
     },
+    {
+      "@type": "Dataset",
+      "@id": `${absoluteUrl(pagePath)}#dataset`,
+      name: "汉巴早期佛典（EBT）平行证据账本",
+      description: "汉巴早期佛典候选平行关系证据账本：含支持线索、反证、证据哈希与双人复核状态。",
+      url: absoluteUrl(pagePath),
+      creator: { "@id": `${absoluteUrl("/")}#organization` },
+      publisher: { "@id": `${absoluteUrl("/")}#organization` },
+      variableMeasured: [
+        `平行证据边 ${ebtEvidenceDeskSnapshot.parallelEdges}`,
+        `复核队列 ${ebtEvidenceDeskSnapshot.reviewQueueItems}`,
+        `P0 证据包 ${ebtEvidenceDeskSnapshot.p0Packets}`,
+      ],
+    },
   ],
 };
 

@@ -34,6 +34,7 @@ export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   path: pagePath,
+  index: false,
 });
 
 const pageJsonLd = buildPageJsonLd({
