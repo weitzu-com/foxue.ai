@@ -1,15 +1,35 @@
 name: Folio production watch
 on:
+  pull_request:
+    paths:
+      - ".github/workflows/folio-watch.yml"
+      - "ops/folio/**"
   schedule:
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: folio-production-watch
+  group: folio-production-watch-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 jobs:
+  validation:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'weitzu-com/foxue.ai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ops/folio
+      - run: python3 -m unittest discover -s ops/folio
+      - run: python3 ops/folio/probe.py
+      - run: python3 ops/folio/browser.py
   monitor:
+    environment:
+      name: folio-guard
+      deployment: false
     if: github.repository == 'weitzu-com/foxue.ai' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
