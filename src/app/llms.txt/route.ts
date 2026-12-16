@@ -1,7 +1,7 @@
 import { buildLlmsText } from "@/lib/llms";
 
 export const dynamic = "force-static";
-export const revalidate = 86400;
+export const revalidate = 2592000;
 
 export async function GET() {
   return new Response(await buildLlmsText(), {

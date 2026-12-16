@@ -31,7 +31,7 @@ import { absoluteUrl, buildPageJsonLd, buildPageMetadata, serializeJsonLd, siteO
 
 type PageProps = { params: Promise<{ slug: string; folio: string }> };
 
-export const revalidate = 86400;
+export const revalidate = 2592000;
 export const dynamic = "force-static";
 
 function translatedChapterNumber(label: string) {

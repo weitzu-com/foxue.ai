@@ -279,7 +279,7 @@ function isCorpusNavigationItem(value: unknown): value is CorpusNavigationItem {
 const loadEdgeIndex = cache(async (canonId: string): Promise<CorpusWorkIndex | null> => {
   if (!corpusBaseUrl()) return null;
   try {
-    const pointer = await fetchCorpusJson("v1/latest.json", 60) as CorpusReleasePointer | null;
+    const pointer = await fetchCorpusJson("v1/latest.json", 2592000) as CorpusReleasePointer | null;
     if (
       !pointer || typeof pointer.releaseId !== "string" ||
       !/^[a-z0-9][a-z0-9.-]{0,95}$/.test(pointer.releaseId) ||
@@ -290,7 +290,7 @@ const loadEdgeIndex = cache(async (canonId: string): Promise<CorpusWorkIndex | n
     }
     const manifest = await fetchCorpusJson(
       pointer.manifestObjectKey,
-      86400,
+      2592000,
       pointer.manifestSha256,
     ) as CorpusReleaseManifest | null;
     const work = [...(manifest?.expressions ?? []), ...(manifest?.works ?? [])]
@@ -305,7 +305,7 @@ const loadEdgeIndex = cache(async (canonId: string): Promise<CorpusWorkIndex | n
     }
     const value = await fetchCorpusJson(
       work.indexObjectKey,
-      86400,
+      2592000,
       work.indexSha256,
     ) as CorpusWorkIndex | null;
     if (
@@ -335,7 +335,7 @@ const loadEdgeFolio = cache(async (
   try {
     const value = await fetchCorpusJson(
       item.objectKey,
-      86400,
+      2592000,
       item.sha256,
     ) as CorpusFolioDocument | null;
     if (

@@ -2,7 +2,7 @@ import { getSitemapIds } from "@/lib/sitemap-ledger";
 import { siteOrigin } from "@/lib/site-metadata";
 
 export const dynamic = "force-static";
-export const revalidate = 86400;
+export const revalidate = 2592000;
 
 function escapeXml(value: string) {
   return value
