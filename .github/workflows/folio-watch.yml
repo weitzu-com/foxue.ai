@@ -1,0 +1,63 @@
+name: Folio production watch
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/folio-watch.yml"
+      - "ops/folio/**"
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: folio-production-watch-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+jobs:
+  validation:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == 'weitzu-com/foxue.ai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ops/folio
+      - run: python3 -m unittest discover -s ops/folio
+      - run: python3 ops/folio/probe.py
+      - run: python3 ops/folio/browser.py
+  monitor:
+    environment:
+      name: folio-guard
+      deployment: false
+    if: github.repository == 'weitzu-com/foxue.ai' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            ops/folio
+            src/lib
+      - name: Probe production twice on differences
+        id: probe
+        continue-on-error: true
+        run: python3 ops/folio/probe.py
+      - name: Desktop and mobile reading
+        id: reading
+        continue-on-error: true
+        run: python3 ops/folio/browser.py
+      - name: Guard production
+        if: always() && !cancelled()
+        env:
+          READING: ${{ steps.reading.outcome }}
+          PROBE: ${{ steps.probe.outcome }}
+          MODE: ${{ vars.FOLIO_MODE }}
+          VERCEL_TOKEN: ${{ secrets.FOLIO_VERCEL_TOKEN }}
+          FOLIO_CONFIG: ${{ secrets.FOLIO_CONFIG }}
+          DOCS_KEY: ${{ secrets.FOLIO_DOCS_KEY }}
+        run: python3 ops/folio/control.py
+      - name: Surface failed probes
+        if: steps.probe.outcome != 'success' || steps.reading.outcome != 'success'
+        run: exit 1

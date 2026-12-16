@@ -64,7 +64,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!sutra) return { title: "经典未找到" };
   let pendingMetadata: Metadata | undefined;
   try {
-    const canary = usesFolioCanary(slug, routing);
+    const canary = usesFolioCanary(slug, routing, folioKey);
     const reading = await (canary ? cachedReading(sutra) : getSutraReading(sutra));
     const navigationItem = reading.navigation.find((item) => item.key === folioKey);
     if (!navigationItem) return { title: "版页未找到" };
@@ -216,7 +216,7 @@ export default async function SutraFolioPage({ params }: PageProps) {
   const { slug, folio: folioKey } = await params;
   const sutra = getSutra(slug);
   if (!sutra) notFound();
-  const canary = usesFolioCanary(slug, routing);
+  const canary = usesFolioCanary(slug, routing, folioKey);
   const reading = await (canary ? cachedReading(sutra) : getSutraReading(sutra));
   const navigationItem = reading.navigation.find((item) => item.key === folioKey);
   if (!navigationItem) notFound();
