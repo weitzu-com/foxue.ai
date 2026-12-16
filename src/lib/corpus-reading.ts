@@ -255,6 +255,42 @@ async function fetchCorpusJson(
   return JSON.parse(bytes.toString("utf8"));
 }
 
+type ManifestWorkEntry = { indexObjectKey: string; indexSha256: string };
+
+// The release manifest is ~100MB+, so Next's 2MB data-cache limit refuses to store it
+// and every cold render would re-download and re-parse it. Memoize the compact
+// canonId -> work lookup per process instead of the whole manifest document.
+const PROCESS_MEMO_TTL_MS = 6 * 60 * 60 * 1000;
+const manifestWorkLookupMemo = new Map<
+  string,
+  { lookup: Map<string, ManifestWorkEntry>; expiresAt: number }
+>();
+
+async function loadManifestWorkLookup(pointer: CorpusReleasePointer) {
+  const cached = manifestWorkLookupMemo.get(pointer.releaseId);
+  if (cached && cached.expiresAt > Date.now()) return cached.lookup;
+  const manifest = await fetchCorpusJson(
+    pointer.manifestObjectKey,
+    2592000,
+    pointer.manifestSha256,
+  ) as CorpusReleaseManifest | null;
+  if (!manifest || manifest.releaseId !== pointer.releaseId) return null;
+  const lookup = new Map<string, ManifestWorkEntry>();
+  for (const entry of [...(manifest.expressions ?? []), ...(manifest.works ?? [])]) {
+    if (entry && typeof entry.canonId === "string") {
+      lookup.set(entry.canonId, {
+        indexObjectKey: entry.indexObjectKey,
+        indexSha256: entry.indexSha256,
+      });
+    }
+  }
+  manifestWorkLookupMemo.set(pointer.releaseId, {
+    lookup,
+    expiresAt: Date.now() + PROCESS_MEMO_TTL_MS,
+  });
+  return lookup;
+}
+
 function isNavigationItem(value: unknown): value is ReaderNavigationItem {
   if (!value || typeof value !== "object") return false;
   const item = value as Record<string, unknown>;
@@ -276,8 +312,12 @@ function isCorpusNavigationItem(value: unknown): value is CorpusNavigationItem {
   );
 }
 
+const workIndexMemo = new Map<string, { value: CorpusWorkIndex; expiresAt: number }>();
+
 const loadEdgeIndex = cache(async (canonId: string): Promise<CorpusWorkIndex | null> => {
   if (!corpusBaseUrl()) return null;
+  const memoHit = workIndexMemo.get(canonId);
+  if (memoHit && memoHit.expiresAt > Date.now()) return memoHit.value;
   try {
     const pointer = await fetchCorpusJson("v1/latest.json", 2592000) as CorpusReleasePointer | null;
     if (
@@ -288,15 +328,11 @@ const loadEdgeIndex = cache(async (canonId: string): Promise<CorpusWorkIndex | n
     ) {
       return null;
     }
-    const manifest = await fetchCorpusJson(
-      pointer.manifestObjectKey,
-      2592000,
-      pointer.manifestSha256,
-    ) as CorpusReleaseManifest | null;
-    const work = [...(manifest?.expressions ?? []), ...(manifest?.works ?? [])]
-      .find((candidate) => candidate.canonId === canonId);
+    const lookup = await loadManifestWorkLookup(pointer);
+    if (!lookup) return null;
+    const work = lookup.get(canonId);
     if (
-      !manifest || manifest.releaseId !== pointer.releaseId || !work ||
+      !work ||
       work.indexObjectKey !==
         `v1/releases/${pointer.releaseId}/works/${canonId}/index.json` ||
       !/^[a-f0-9]{64}$/.test(work.indexSha256)
@@ -321,6 +357,7 @@ const loadEdgeIndex = cache(async (canonId: string): Promise<CorpusWorkIndex | n
     ) {
       return null;
     }
+    workIndexMemo.set(canonId, { value, expiresAt: Date.now() + PROCESS_MEMO_TTL_MS });
     return value;
   } catch {
     return null;
