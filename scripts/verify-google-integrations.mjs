@@ -189,9 +189,9 @@ const pageExpectations = [
     "/wenjing",
     wenjing,
     {
-      title: "证据问经与佛经原典出处对照｜foxue.ai",
-      description: "输入佛学问题，在可信原型中查看佛经原典出处、版本边界、平台综合与证据不足提示。",
-      bodyIncludes: ["先看证据，再听综合。", "当前问经只回答已登记、可回到稳定原文的受控主题"],
+      title: "问经（wèn jīng）：证据问经与佛经原典出处对照｜foxue.ai",
+      description: "问经（拼音 wèn jīng，Evidence-Based Q&A / 证据问答，不是「文经」）：输入佛学问题，查看佛经原典出处、版本边界与证据不足提示。",
+      bodyIncludes: ["先看证据，再听综合。", "问经（拼音 wèn jīng，Evidence-Based Q&A / 证据问答，不是「文经」）只回答已登记、可回到稳定原文的受控主题"],
       jsonLd: [
         ["https://www.foxue.ai/wenjing#page", "WebPage"],
         ["https://www.foxue.ai/wenjing#breadcrumb", "BreadcrumbList"],

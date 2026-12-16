@@ -32,7 +32,8 @@ as_app() {
 mkdir -p "$RELEASES"
 
 # 1) Fetch the target ref into a fresh release directory.
-tmpdir="$(mktemp -d "$RELEASES/.tmp-XXXXXX")"
+tmpdir="$RELEASES/.tmp-$$-$(date +%s)"
+rmdir "$tmpdir" 2>/dev/null || true
 log "cloning $DEPLOY_BRANCH ($REF) -> $tmpdir"
 su - "$APP_USER" -c "git clone --branch '$DEPLOY_BRANCH' --depth 5 '$REPO_URL' '$tmpdir'" >/dev/null
 if [ "$REF" != "$DEPLOY_BRANCH" ]; then
@@ -65,6 +66,16 @@ sleep 3
 for u in "${UNITS[@]}"; do
   systemctl is-active --quiet "$u" || { log "$u not active after restart" >&2; }
 done
+# Wait until all four instances answer /api/health (avoid transient 502 while instances start).
+for _ in $(seq 1 30); do
+  ready=1
+  for p in 3000 3001 3002 3003; do
+    code="$(curl -s -o /dev/null -m 3 -w '%{http_code}' -H 'Host: www.foxue.ai' "http://127.0.0.1:$p/api/health" || true)"
+    [ "$code" = "200" ] || ready=0
+  done
+  [ "$ready" -eq 1 ] && break
+  sleep 2
+done
 
 # 4) Verify deployed commit via /api/health, then run SEO/GEO contract checks.
 health_sha="$(curl -fsS -H 'Host: www.foxue.ai' http://127.0.0.1:3000/api/health | python3 -c 'import sys,json; print(json.load(sys.stdin)["release"]["sourceCommitSha"] or "")' 2>/dev/null || true)"
@@ -80,7 +91,11 @@ log "health commit ok: $short"
 
 verify_ok=1
 if ! as_app "cd '$release' && EXPECTED_GA4_MEASUREMENT_ID='$EXPECTED_GA4_MEASUREMENT_ID' EXPECTED_SOURCE_COMMIT_SHA='$sha' node scripts/verify-google-integrations.mjs '$SITE_URL'"; then
-  verify_ok=0
+  log "first SEO verification attempt failed; retrying once in 8s"
+  sleep 8
+  if ! as_app "cd '$release' && EXPECTED_GA4_MEASUREMENT_ID='$EXPECTED_GA4_MEASUREMENT_ID' EXPECTED_SOURCE_COMMIT_SHA='$sha' node scripts/verify-google-integrations.mjs '$SITE_URL'"; then
+    verify_ok=0
+  fi
 fi
 if ! as_app "cd '$release' && node scripts/verify-geo-contract.mjs '$SITE_URL'"; then
   verify_ok=0
