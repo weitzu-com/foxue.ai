@@ -682,10 +682,22 @@ if (expectedSourceCommitRef) {
   );
 }
 
+function decodeHtmlEntities(value) {
+  if (value == null) return value;
+  return value
+    .replaceAll("&amp;", "&")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#x27;", "'")
+    .replaceAll("&#39;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">");
+}
+
 for (const [path, page, expected] of pageExpectations) {
   const expectedUrl = new URL(path, expectedSiteOrigin).href;
-  const title = extractHeadValue(page.body, /<title>([^<]+)<\/title>/i);
-  const description = extractHeadValue(page.body, /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)/i);
+  const title = decodeHtmlEntities(extractHeadValue(page.body, /<title>([^<]+)<\/title>/i));
+  const description = decodeHtmlEntities(extractHeadValue(page.body, /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)/i));
+  const decodedBody = decodeHtmlEntities(page.body);
   const canonical = extractHeadValue(page.body, /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)/i);
   const ogUrl = extractHeadValue(page.body, /<meta[^>]+property=["']og:url["'][^>]+content=["']([^"']+)/i);
   const twitterCard = extractHeadValue(page.body, /<meta[^>]+name=["']twitter:card["'][^>]+content=["']([^"']+)/i);
@@ -716,7 +728,7 @@ for (const [path, page, expected] of pageExpectations) {
   );
   for (const text of expected.bodyIncludes ?? []) {
     check(
-      page.body.includes(text),
+      decodedBody.includes(text),
       `${path} 可见内容包含“${text}”`,
       `${path} 缺少可见内容“${text}”`,
     );
